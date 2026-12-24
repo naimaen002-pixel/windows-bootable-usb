@@ -14,21 +14,26 @@ public partial class MainWindow : Window
 {
     private readonly IsoLibrary _library;
     private readonly WmiUsbDeviceService _deviceService;
-    private readonly DiskPartService _diskPartService;
-    private readonly BootableUsbWriter _writer;
-    private CancellationTokenSource? _writeCancellation;
+    private readonly UsbManagerService _manager;
+    private CancellationTokenSource? _operationCancellation;
     private bool _isBusy;
 
     public MainWindow()
     {
         InitializeComponent();
-        var libraryDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "WindowsBootableUsb");
-        _library = new IsoLibrary(Path.Combine(libraryDirectory, "iso-library.json"));
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var libraryDirectory = Path.Combine(appData, "WindowsUsbManager");
+        var libraryPath = Path.Combine(libraryDirectory, "iso-library.json");
+        var previousLibraryPath = Path.Combine(appData, "WindowsBootableUsb", "iso-library.json");
+        if (!File.Exists(libraryPath) && File.Exists(previousLibraryPath))
+        {
+            Directory.CreateDirectory(libraryDirectory);
+            File.Copy(previousLibraryPath, libraryPath);
+        }
+
+        _library = new IsoLibrary(libraryPath);
         _deviceService = new WmiUsbDeviceService();
-        _diskPartService = new DiskPartService();
-        _writer = new BootableUsbWriter();
+        _manager = new UsbManagerService();
         IsoDataGrid.ItemsSource = IsoImages;
         Loaded += MainWindow_Loaded;
     }
@@ -50,10 +55,10 @@ public partial class MainWindow : Window
 
     private async void AddIsoButton_Click(object sender, RoutedEventArgs e)
     {
-        var filePath = SelectIsoFile();
-        if (filePath is not null)
+        var filePaths = SelectIsoFiles(multiSelect: true);
+        if (filePaths.Length > 0)
         {
-            await AddToLibraryAsync(filePath);
+            await AddManyToLibraryAsync(filePaths);
         }
     }
 
@@ -88,16 +93,16 @@ public partial class MainWindow : Window
 
     private async void BootFlashButton_Click(object sender, RoutedEventArgs e)
     {
-        var filePath = SelectIsoFile();
-        if (filePath is null)
+        var filePaths = SelectIsoFiles(multiSelect: false);
+        if (filePaths.Length == 0)
         {
             return;
         }
 
-        var image = await AddToLibraryAsync(filePath);
+        var image = await AddToLibraryAsync(filePaths[0]);
         if (image is not null)
         {
-            await WriteToUsbAsync(image);
+            await CreateBootableAsync(image);
         }
     }
 
@@ -110,7 +115,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        await WriteToUsbAsync(selected.Image);
+        await CreateBootableAsync(selected.Image);
     }
 
     private async void RefreshDevicesButton_Click(object sender, RoutedEventArgs e)
@@ -127,20 +132,20 @@ public partial class MainWindow : Window
 
     private void CancelWriteButton_Click(object sender, RoutedEventArgs e)
     {
-        _writeCancellation?.Cancel();
+        _operationCancellation?.Cancel();
         StatusText.Text = "در حال لغو عملیات...";
     }
 
-    private string? SelectIsoFile()
+    private string[] SelectIsoFiles(bool multiSelect)
     {
         var dialog = new OpenFileDialog
         {
             Title = "انتخاب فایل ISO ویندوز",
             Filter = "Windows ISO files (*.iso)|*.iso|All files (*.*)|*.*",
             CheckFileExists = true,
-            Multiselect = false
+            Multiselect = multiSelect
         };
-        return dialog.ShowDialog(this) == true ? dialog.FileName : null;
+        return dialog.ShowDialog(this) == true ? dialog.FileNames : [];
     }
 
     private async Task<IsoImage?> AddToLibraryAsync(string filePath)
@@ -157,6 +162,26 @@ public partial class MainWindow : Window
             ShowError(ex);
             return null;
         }
+    }
+
+    private async Task AddManyToLibraryAsync(IReadOnlyList<string> filePaths)
+    {
+        var added = 0;
+        foreach (var filePath in filePaths)
+        {
+            try
+            {
+                await _library.AddAsync(filePath);
+                added++;
+            }
+            catch (Exception ex)
+            {
+                ShowError(ex);
+            }
+        }
+
+        await RefreshLibraryAsync();
+        StatusText.Text = $"{added} فایل ISO به کتابخانه اضافه شد.";
     }
 
     private async Task RefreshLibraryAsync()
@@ -181,7 +206,7 @@ public partial class MainWindow : Window
             : "آماده";
     }
 
-    private async Task WriteToUsbAsync(IsoImage image)
+    private async Task CreateBootableAsync(IsoImage image)
     {
         if (_isBusy)
         {
@@ -204,52 +229,52 @@ public partial class MainWindow : Window
 
         if (device.ContainsPath(image.FilePath))
         {
-            MessageBox.Show(this, "فایل ISO روی همان فلشی قرار دارد که می‌خواهید بازنویسی شود. ابتدا آن را به درایو دیگری منتقل کنید.",
+            MessageBox.Show(this, "فایل ISO روی همان فلشی قرار دارد که می‌خواهید بازنویسی شود.",
                 "مبدا و مقصد یکسان", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (device.SizeBytes > 0 && image.SizeBytes > device.SizeBytes)
-        {
-            MessageBox.Show(this, "حجم فایل ISO از ظرفیت فلش انتخاب‌شده بیشتر است.", "ظرفیت کافی نیست",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!IsAdministrator())
         {
-            MessageBox.Show(this, "برای دسترسی به دیسک فیزیکی، اپ را با دسترسی Administrator باز کنید.",
+            MessageBox.Show(this, "برای مدیریت دیسک، اپ را با دسترسی Administrator باز کنید.",
                 "دسترسی Administrator", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        var confirmation = MessageBox.Show(this,
-            $"فلش «{device.DisplayName}» با فایل «{image.Name}» بازنویسی می‌شود.\n\n" +
-            "تمام پارتیشن‌ها و اطلاعات در دسترس فلش پاک می‌شوند. آیا ادامه می‌دهید؟",
-            "تأیید نوشتن روی فلش", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (confirmation != MessageBoxResult.Yes)
-        {
             return;
         }
 
         SetBusy(true);
         WriteProgressBar.Value = 0;
         var cancellation = new CancellationTokenSource();
-        _writeCancellation = cancellation;
-        var progress = new Progress<UsbWriteProgress>(value =>
+        _operationCancellation = cancellation;
+        var progress = new Progress<UsbOperationProgress>(value =>
         {
             WriteProgressBar.Value = value.Percentage;
-            StatusText.Text = $"در حال نوشتن روی فلش... {value.Percentage:0}%";
+            StatusText.Text = $"{GetStageText(value.Stage)}... {value.Percentage:0}%";
         });
 
         try
         {
-            StatusText.Text = "در حال حذف پارتیشن‌های فلش...";
-            await _diskPartService.PrepareDeviceAsync(device.PhysicalDriveNumber, cancellation.Token);
-            StatusText.Text = "در حال نوشتن تصویر روی فلش...";
-            await _writer.WriteAsync(image, device, progress, cancellation.Token);
+            StatusText.Text = "در حال بررسی ISO و ظرفیت فلش...";
+            var plan = await _manager.PrepareAsync(image, device, cancellation.Token);
+            var layoutText = plan.Layout == BootableUsbLayout.Fat32WithDataPartition
+                ? "پارتیشن اصلی FAT32 و در صورت فضای کافی، پارتیشن DATA با NTFS"
+                : "پارتیشن EFI با FAT32 و پارتیشن اصلی ویندوز با NTFS";
+            var wimText = plan.RequiresWimSplit
+                ? "\ninstall.wim به فایل‌های تقسیم‌شده SWM تبدیل می‌شود."
+                : string.Empty;
+            var confirmation = MessageBox.Show(this,
+                $"فلش: {device.DisplayName}\nویندوز: {image.Name}\nطرح: {layoutText}\n" +
+                $"فرمت اصلی: {plan.MainFileSystem}{wimText}\n\n" +
+                "تمام پارتیشن‌ها و اطلاعات در دسترس فلش پاک می‌شوند. آیا ادامه می‌دهید؟",
+                "تأیید ساخت فلش بوتیبل", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (confirmation != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "عملیات لغو شد.";
+                return;
+            }
+
+            await _manager.ExecuteAsync(image, device, plan, progress, cancellation.Token);
             WriteProgressBar.Value = 100;
-            StatusText.Text = "نوشتن با موفقیت انجام شد. فلش را با Safely Remove ایمن خارج کنید.";
+            StatusText.Text = "ساخت فلش بوتیبل با موفقیت انجام شد. فلش را با Safely Remove ایمن خارج کنید.";
         }
         catch (OperationCanceledException)
         {
@@ -257,21 +282,36 @@ public partial class MainWindow : Window
         }
         catch (UnauthorizedAccessException)
         {
-            StatusText.Text = "دسترسی به دیسک فیزیکی ممکن نشد.";
+            StatusText.Text = "دسترسی به دیسک ممکن نشد.";
             MessageBox.Show(this, "اپ باید با دسترسی Administrator اجرا شود و فلش در استفاده نباشد.",
                 "خطای دسترسی", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "نوشتن روی فلش انجام نشد.";
-            MessageBox.Show(this, ex.Message, "خطا در نوشتن فلش", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusText.Text = "عملیات ساخت فلش انجام نشد.";
+            MessageBox.Show(this, ex.Message, "خطا در ساخت فلش", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
             cancellation.Dispose();
-            _writeCancellation = null;
+            _operationCancellation = null;
             SetBusy(false);
         }
+    }
+
+    private static string GetStageText(UsbOperationStage stage)
+    {
+        return stage switch
+        {
+            UsbOperationStage.Inspecting => "در حال بررسی ISO",
+            UsbOperationStage.Validating => "در حال بررسی دوباره فلش",
+            UsbOperationStage.Formatting => "در حال پارتیشن‌بندی و فرمت",
+            UsbOperationStage.CopyingFiles => "در حال کپی فایل‌های ویندوز",
+            UsbOperationStage.SplittingWim => "در حال تقسیم install.wim",
+            UsbOperationStage.ConfiguringBoot => "در حال آماده‌سازی بوت UEFI و Legacy",
+            UsbOperationStage.Completed => "تکمیل شد",
+            _ => "در حال پردازش"
+        };
     }
 
     private void SetBusy(bool busy)
@@ -303,9 +343,9 @@ public partial class MainWindow : Window
     {
         if (_isBusy)
         {
-            _writeCancellation?.Cancel();
+            _operationCancellation?.Cancel();
             e.Cancel = true;
-            StatusText.Text = "ابتدا عملیات نوشتن را لغو کنید و پس از اتمام، پنجره را ببندید.";
+            StatusText.Text = "ابتدا عملیات را لغو کنید و پس از اتمام، پنجره را ببندید.";
             return;
         }
 

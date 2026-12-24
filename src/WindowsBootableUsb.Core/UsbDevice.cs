@@ -6,6 +6,8 @@ public sealed record UsbDevice
     public string Name { get; init; } = string.Empty;
     public string InterfaceType { get; init; } = string.Empty;
     public long SizeBytes { get; init; }
+    public string SerialNumber { get; init; } = string.Empty;
+    public string PnpDeviceId { get; init; } = string.Empty;
     public IReadOnlyList<string> Volumes { get; init; } = [];
     public string DevicePath => $@"\\.\PhysicalDrive{PhysicalDriveNumber}";
     public string SizeText => FormatSize(SizeBytes);
@@ -24,6 +26,27 @@ public sealed record UsbDevice
             var prefix = volume.TrimEnd('\\', '/') + "\\";
             return normalizedPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
         });
+    }
+
+    public bool Matches(UsbDevice other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        if (PhysicalDriveNumber != other.PhysicalDriveNumber || SizeBytes != other.SizeBytes)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(SerialNumber) && !string.IsNullOrWhiteSpace(other.SerialNumber))
+        {
+            return string.Equals(SerialNumber, other.SerialNumber, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (!string.IsNullOrWhiteSpace(PnpDeviceId) && !string.IsNullOrWhiteSpace(other.PnpDeviceId))
+        {
+            return string.Equals(PnpDeviceId, other.PnpDeviceId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return string.Equals(Name, other.Name, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string FormatSize(long bytes)

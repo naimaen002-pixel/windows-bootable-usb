@@ -13,6 +13,25 @@ public sealed class UsbDeviceTests
         Assert.Equal(@"\\.\PhysicalDrive3", device.DevicePath);
     }
 
+    [Fact]
+    public void Matches_ChecksDiskIdentityAndCapacity()
+    {
+        var device = new UsbDevice
+        {
+            PhysicalDriveNumber = 2,
+            SizeBytes = 16_000_000_000,
+            SerialNumber = "USB123",
+            Name = "Flash"
+        };
+        var sameDevice = device with { };
+        var differentCapacity = device with { SizeBytes = 32_000_000_000 };
+        var differentSerial = device with { SerialNumber = "USB456" };
+
+        Assert.True(device.Matches(sameDevice));
+        Assert.False(device.Matches(differentCapacity));
+        Assert.False(device.Matches(differentSerial));
+    }
+
     [Theory]
     [InlineData(@"E:\isos\windows.iso", true)]
     [InlineData(@"e:/isos/windows.iso", true)]

@@ -1,7 +1,7 @@
 <Window x:Class="WindowsBootableUsb.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ابزار ساخت فلش بوتیبل ویندوز"
+        Title="Windows USB Manager"
         Width="1100"
         Height="720"
         MinWidth="900"
@@ -43,8 +43,8 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <StackPanel Grid.Row="0" Margin="0,0,0,18">
-      <TextBlock Text="ابزار ساخت فلش بوتیبل ویندوز" FontSize="26" FontWeight="Bold" />
-      <TextBlock Text="انتخاب فایل ISO، مدیریت کتابخانه و انتقال ویندوز به فلش"
+      <TextBlock Text="Windows USB Manager" FontSize="26" FontWeight="Bold" />
+      <TextBlock Text="مدیریت کتابخانه ISO، شناسایی فلش و ساخت فلش بوتیبل ویندوز"
                  Foreground="#6B7280"
                  Margin="0,6,0,0" />
     </StackPanel>
@@ -67,7 +67,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock Text="کتابخانه ویندوزها" FontSize="18" FontWeight="SemiBold" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-              <Button x:Name="AddIsoButton" Content="افزودن ISO" Click="AddIsoButton_Click" />
+              <Button x:Name="AddIsoButton" Content="افزودن چند ISO" Click="AddIsoButton_Click" />
               <Button x:Name="RemoveIsoButton" Content="حذف از لیست" Click="RemoveIsoButton_Click" />
             </StackPanel>
           </Grid>
@@ -103,10 +103,10 @@
           <TextBlock Text="عملیات فلش" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
           <Button x:Name="BootFlashButton"
                   Style="{StaticResource PrimaryButton}"
-                  Content="بوت کردن فلش با انتخاب ISO"
+                  Content="ساخت فلش بوتیبل"
                   Click="BootFlashButton_Click" />
           <Button x:Name="TransferSelectedButton"
-                  Content="انتقال ویندوز انتخاب‌شده به فلش"
+                  Content="انتقال ویندوز به فلش"
                   Click="TransferSelectedButton_Click" />
           <TextBlock Text="فلش‌های USB شناسایی‌شده" Margin="0,12,0,6" FontWeight="SemiBold" />
           <ComboBox x:Name="DevicesComboBox" DisplayMemberPath="DisplayName" MinHeight="38" Padding="6" />
@@ -125,7 +125,7 @@
                   Click="CancelWriteButton_Click"
                   IsEnabled="False" />
           <Separator Margin="0,12" />
-            <TextBlock Text="پس از پایان نوشتن، سیستم را راه‌اندازی مجدد کنید و فلش را از منوی Boot انتخاب کنید."
+            <TextBlock Text="پس از پایان، فلش را با Safely Remove ایمن خارج کنید و از منوی Boot سیستم آن را انتخاب کنید."
                        TextWrapping="Wrap"
                        Foreground="#6B7280" />
           </StackPanel>
@@ -133,7 +133,7 @@
       </Border>
     </Grid>
     <Border Grid.Row="2" Background="#FEF3C7" CornerRadius="8" Padding="12" Margin="0,16,0,0">
-      <TextBlock Text="هشدار: قبل از نوشتن، پارتیشن‌های فلش پاک و اطلاعات در دسترس آن حذف می‌شوند. مدل و ظرفیت فلش را بررسی کنید و فایل ISO را از روی همان فلش انتخاب نکنید."
+      <TextBlock Text="هشدار: قبل از فرمت، پارتیشن‌ها و اطلاعات در دسترس فلش پاک می‌شوند. مدل، شماره دیسک و ظرفیت فلش را بررسی کنید و بدون تأیید شما هیچ عملیاتی انجام نمی‌شود."
                  TextWrapping="Wrap"
                  Foreground="#92400E" />
     </Border>

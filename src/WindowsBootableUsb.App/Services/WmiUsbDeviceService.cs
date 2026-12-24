@@ -17,7 +17,7 @@ public sealed class WmiUsbDeviceService
         var devices = new List<UsbDevice>();
         var systemDrive = GetSystemDrive();
         using var searcher = new ManagementObjectSearcher(
-            "SELECT DeviceID, Caption, InterfaceType, Size FROM Win32_DiskDrive WHERE InterfaceType = 'USB'");
+            "SELECT DeviceID, Caption, InterfaceType, Size, SerialNumber, PNPDeviceID FROM Win32_DiskDrive WHERE InterfaceType = 'USB'");
         using var results = searcher.Get();
         foreach (ManagementObject drive in results)
         {
@@ -51,6 +51,8 @@ public sealed class WmiUsbDeviceService
                     Name = drive["Caption"]?.ToString() ?? $"USB Drive {driveNumber}",
                     InterfaceType = drive["InterfaceType"]?.ToString() ?? "USB",
                     SizeBytes = drive["Size"] is null ? 0 : Convert.ToInt64(drive["Size"]),
+                    SerialNumber = drive["SerialNumber"]?.ToString() ?? string.Empty,
+                    PnpDeviceId = drive["PNPDeviceID"]?.ToString() ?? string.Empty,
                     Volumes = volumes
                 });
             }
