@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly IsoLibrary _library;
     private readonly WmiUsbDeviceService _deviceService;
     private readonly UsbManagerService _manager;
+    private readonly ArchiveService _archiveService;
     private CancellationTokenSource? _operationCancellation;
     private bool _isBusy;
 
@@ -34,6 +35,7 @@ public partial class MainWindow : Window
         _library = new IsoLibrary(libraryPath);
         _deviceService = new WmiUsbDeviceService();
         _manager = new UsbManagerService();
+        _archiveService = new ArchiveService();
         IsoDataGrid.ItemsSource = IsoImages;
         Loaded += MainWindow_Loaded;
     }
@@ -103,17 +105,58 @@ public partial class MainWindow : Window
 
     private async void BootFlashButton_Click(object sender, RoutedEventArgs e)
     {
-        var filePaths = SelectIsoFiles(multiSelect: false);
-        if (filePaths.Length == 0)
+        var filePath = SelectBootableFile();
+        if (filePath is null)
         {
             return;
         }
 
-        var image = await AddToLibraryAsync(filePaths[0]);
-        if (image is not null)
+        var extension = Path.GetExtension(filePath);
+        if (string.Equals(extension, ".iso", StringComparison.OrdinalIgnoreCase))
         {
-            await CreateBootableAsync(image);
+            var image = await AddToLibraryAsync(filePath);
+            if (image is not null)
+            {
+                await CreateBootableAsync(image);
+            }
+
+            return;
         }
+
+        if (string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(extension, ".rar", StringComparison.OrdinalIgnoreCase))
+        {
+            var tempFolder = Path.Combine(
+                Path.GetTempPath(),
+                "WindowsUsbManager",
+                Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempFolder);
+            var image = new IsoImage
+            {
+                Id = Guid.NewGuid(),
+                Name = Path.GetFileNameWithoutExtension(filePath),
+                FilePath = tempFolder,
+                AddedAtUtc = DateTimeOffset.UtcNow,
+                SourceType = IsoSourceType.WindowsFolder
+            };
+            try
+            {
+                await CreateBootableAsync(image, preparePlan: async (device, cancellationToken) =>
+                {
+                    StatusText.Text = "در حال استخراج آرشیو...";
+                    await _archiveService.ExtractAsync(filePath, tempFolder, cancellationToken);
+                    return await _manager.PrepareAsync(image, device, cancellationToken);
+                });
+            }
+            finally
+            {
+                TryDeleteDirectory(tempFolder);
+            }
+
+            return;
+        }
+
+        ShowError(new NotSupportedException("فقط فایل‌های ISO، ZIP و RAR پشتیبانی می‌شوند."));
     }
 
     private async void TransferSelectedButton_Click(object sender, RoutedEventArgs e)
@@ -154,6 +197,18 @@ public partial class MainWindow : Window
             Multiselect = false
         };
         return dialog.ShowDialog(this) == true ? dialog.FolderName : null;
+    }
+
+    private string? SelectBootableFile()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "انتخاب ویندوز یا آرشیو",
+            Filter = "Windows sources (*.iso;*.zip;*.rar)|*.iso;*.zip;*.rar|All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
     private string[] SelectIsoFiles(bool multiSelect)
@@ -226,7 +281,9 @@ public partial class MainWindow : Window
             : "آماده";
     }
 
-    private async Task CreateBootableAsync(IsoImage image)
+    private async Task CreateBootableAsync(
+        IsoImage image,
+        Func<UsbDevice, CancellationToken, Task<BootableUsbPlan>>? preparePlan = null)
     {
         if (_isBusy)
         {
@@ -277,7 +334,9 @@ public partial class MainWindow : Window
         try
         {
             StatusText.Text = "در حال بررسی ISO و ظرفیت فلش...";
-            var plan = await _manager.PrepareAsync(image, device, cancellation.Token);
+            var plan = preparePlan is null
+                ? await _manager.PrepareAsync(image, device, cancellation.Token)
+                : await preparePlan(device, cancellation.Token);
             var layoutText = plan.Layout == BootableUsbLayout.Fat32WithDataPartition
                 ? "پارتیشن اصلی FAT32 و در صورت فضای کافی، پارتیشن DATA با NTFS"
                 : "پارتیشن EFI با FAT32 و پارتیشن اصلی ویندوز با NTFS";
@@ -355,6 +414,20 @@ public partial class MainWindow : Window
     {
         using var identity = WindowsIdentity.GetCurrent();
         return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, true);
+            }
+        }
+        catch
+        {
+        }
     }
 
     private void ShowError(Exception ex)

@@ -15,6 +15,7 @@ public sealed class ProcessRunner
             FileName = fileName,
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
@@ -33,6 +34,7 @@ public sealed class ProcessRunner
 
         using var process = Process.Start(startInfo) ??
                             throw new InvalidOperationException($"Unable to start {fileName}.");
+        process.StandardInput.Close();
         var outputTask = process.StandardOutput.ReadToEndAsync();
         var errorTask = process.StandardError.ReadToEndAsync();
         try
