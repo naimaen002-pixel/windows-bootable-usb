@@ -17,12 +17,21 @@ public sealed class WmiUsbDeviceService
         var devices = new List<UsbDevice>();
         var systemDrive = GetSystemDrive();
         using var searcher = new ManagementObjectSearcher(
-            "SELECT DeviceID, Caption, InterfaceType, Size, SerialNumber, PNPDeviceID FROM Win32_DiskDrive WHERE InterfaceType = 'USB'");
+            "SELECT DeviceID, Caption, InterfaceType, Size, SerialNumber, PNPDeviceID FROM Win32_DiskDrive");
         using var results = searcher.Get();
         foreach (ManagementObject drive in results)
         {
             using (drive)
             {
+                var interfaceType = drive["InterfaceType"]?.ToString() ?? string.Empty;
+                var pnpDeviceId = drive["PNPDeviceID"]?.ToString() ?? string.Empty;
+                var isUsb = string.Equals(interfaceType, "USB", StringComparison.OrdinalIgnoreCase) ||
+                            pnpDeviceId.Contains("USB", StringComparison.OrdinalIgnoreCase);
+                if (!isUsb)
+                {
+                    continue;
+                }
+
                 var deviceId = drive["DeviceID"]?.ToString() ?? string.Empty;
                 var match = Regex.Match(deviceId, @"PHYSICALDRIVE(\d+)", RegexOptions.IgnoreCase);
                 if (!match.Success || !int.TryParse(match.Groups[1].Value, out var driveNumber))
@@ -33,7 +42,7 @@ public sealed class WmiUsbDeviceService
                 IReadOnlyList<string> volumes;
                 try
                 {
-                    volumes = GetVolumes(deviceId);
+                    volumes = GetVolumes(drive);
                 }
                 catch (ManagementException)
                 {
@@ -49,10 +58,10 @@ public sealed class WmiUsbDeviceService
                 {
                     PhysicalDriveNumber = driveNumber,
                     Name = drive["Caption"]?.ToString() ?? $"USB Drive {driveNumber}",
-                    InterfaceType = drive["InterfaceType"]?.ToString() ?? "USB",
+                    InterfaceType = interfaceType,
                     SizeBytes = drive["Size"] is null ? 0 : Convert.ToInt64(drive["Size"]),
                     SerialNumber = drive["SerialNumber"]?.ToString() ?? string.Empty,
-                    PnpDeviceId = drive["PNPDeviceID"]?.ToString() ?? string.Empty,
+                    PnpDeviceId = pnpDeviceId,
                     Volumes = volumes
                 });
             }
@@ -61,27 +70,15 @@ public sealed class WmiUsbDeviceService
         return devices.OrderBy(device => device.Name).ToList();
     }
 
-    private static IReadOnlyList<string> GetVolumes(string deviceId)
+    private static IReadOnlyList<string> GetVolumes(ManagementObject drive)
     {
         var volumes = new List<string>();
-        var driveQuery = $"ASSOCIATORS OF {{Win32_DiskDrive.DeviceID='{EscapeWmiString(deviceId)}'}} " +
-                         "WHERE AssocClass = Win32_DiskDriveToDiskPartition";
-        using var partitionSearcher = new ManagementObjectSearcher(driveQuery);
-        using var partitions = partitionSearcher.Get();
+        using var partitions = drive.GetRelated("Win32_DiskPartition");
         foreach (ManagementObject partition in partitions)
         {
             using (partition)
             {
-                var partitionId = partition["DeviceID"]?.ToString();
-                if (string.IsNullOrWhiteSpace(partitionId))
-                {
-                    continue;
-                }
-
-                var diskQuery = $"ASSOCIATORS OF {{Win32_DiskPartition.DeviceID='{EscapeWmiString(partitionId)}'}} " +
-                                "WHERE AssocClass = Win32_LogicalDiskToPartition";
-                using var diskSearcher = new ManagementObjectSearcher(diskQuery);
-                using var disks = diskSearcher.Get();
+                using var disks = partition.GetRelated("Win32_LogicalDisk");
                 foreach (ManagementObject disk in disks)
                 {
                     using (disk)
@@ -104,10 +101,5 @@ public sealed class WmiUsbDeviceService
         var systemPath = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var root = Path.GetPathRoot(systemPath);
         return root?.TrimEnd('\\', '/');
-    }
-
-    private static string EscapeWmiString(string value)
-    {
-        return value.Replace("\\", "\\\\").Replace("'", "\\'");
     }
 }
