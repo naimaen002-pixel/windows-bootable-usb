@@ -6,6 +6,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WindowsBootableUsb.App", "s
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WindowsBootableUsb.Core", "src\WindowsBootableUsb.Core\WindowsBootableUsb.Core.csproj", "{A1B2C3D4-2222-4222-8222-222222222222}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{944CDC27-3422-4BED-8F4A-7EB22FCC8754}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WindowsBootableUsb.Core.Tests", "tests\WindowsBootableUsb.Core.Tests\WindowsBootableUsb.Core.Tests.csproj", "{B8B6F408-AA05-422F-88DA-4BB9838F71FC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,5 +24,12 @@ Global
 		{A1B2C3D4-2222-4222-8222-222222222222}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A1B2C3D4-2222-4222-8222-222222222222}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A1B2C3D4-2222-4222-8222-222222222222}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B8B6F408-AA05-422F-88DA-4BB9838F71FC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B8B6F408-AA05-422F-88DA-4BB9838F71FC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B8B6F408-AA05-422F-88DA-4BB9838F71FC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B8B6F408-AA05-422F-88DA-4BB9838F71FC}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B8B6F408-AA05-422F-88DA-4BB9838F71FC} = {944CDC27-3422-4BED-8F4A-7EB22FCC8754}
 	EndGlobalSection
 EndGlobal
