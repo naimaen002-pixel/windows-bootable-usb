@@ -53,6 +53,25 @@ public sealed class IsoLibraryTests
     }
 
     [Fact]
+    public async Task AddAsync_WindowsFolder_PersistsFolderSource()
+    {
+        using var temp = new TempDirectory();
+        var windowsFolder = Path.Combine(temp.Path, "Windows11");
+        Directory.CreateDirectory(Path.Combine(windowsFolder, "sources"));
+        await File.WriteAllTextAsync(Path.Combine(windowsFolder, "bootmgr"), "boot");
+        await File.WriteAllTextAsync(Path.Combine(windowsFolder, "sources", "install.wim"), "wim");
+        var library = new IsoLibrary(Path.Combine(temp.Path, "library.json"));
+
+        var added = await library.AddAsync(windowsFolder);
+        var loaded = Assert.Single(await library.LoadAsync());
+
+        Assert.Equal(IsoSourceType.WindowsFolder, added.SourceType);
+        Assert.Equal("Windows11", added.Name);
+        Assert.True(added.SizeBytes > 0);
+        Assert.Equal(IsoSourceType.WindowsFolder, loaded.SourceType);
+    }
+
+    [Fact]
     public async Task LoadAsync_MissingLibrary_ReturnsEmptyList()
     {
         using var temp = new TempDirectory();

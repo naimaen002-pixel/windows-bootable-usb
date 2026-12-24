@@ -28,7 +28,7 @@ public sealed class UsbManagerService
         CancellationToken cancellationToken = default)
     {
         await ValidateDeviceAsync(image, device, cancellationToken);
-        await using var mountedIso = await _isoService.MountAsync(image.FilePath, cancellationToken);
+        await using var mountedIso = await _isoService.OpenAsync(image, cancellationToken);
         var inspection = _isoService.Inspect(mountedIso);
         return BootableUsbPlan.Create(inspection, device.SizeBytes);
     }
@@ -42,7 +42,7 @@ public sealed class UsbManagerService
     {
         await ValidateDeviceAsync(image, device, cancellationToken);
         Report(progress, UsbOperationStage.Validating, 0);
-        await using var mountedIso = await _isoService.MountAsync(image.FilePath, cancellationToken);
+        await using var mountedIso = await _isoService.OpenAsync(image, cancellationToken);
         var inspection = _isoService.Inspect(mountedIso);
         EnsureSourceMatches(plan, inspection);
 
@@ -115,9 +115,12 @@ public sealed class UsbManagerService
         UsbDevice device,
         CancellationToken cancellationToken)
     {
-        if (!File.Exists(image.FilePath))
+        var sourceExists = image.SourceType == IsoSourceType.WindowsFolder
+            ? Directory.Exists(image.FilePath)
+            : File.Exists(image.FilePath);
+        if (!sourceExists)
         {
-            throw new FileNotFoundException("فایل ISO انتخاب‌شده روی دیسک وجود ندارد.", image.FilePath);
+            throw new FileNotFoundException("منبع انتخاب‌شده روی دیسک وجود ندارد.", image.FilePath);
         }
 
         if (device.ContainsPath(image.FilePath))

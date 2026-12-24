@@ -62,6 +62,16 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void AddFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        var folderPath = SelectFolder();
+        if (folderPath is not null)
+        {
+            StatusText.Text = "در حال بررسی پوشه و محاسبه حجم...";
+            await AddToLibraryAsync(folderPath);
+        }
+    }
+
     private async void RemoveIsoButton_Click(object sender, RoutedEventArgs e)
     {
         if (IsoDataGrid.SelectedItem is not IsoImageItem selected)
@@ -134,6 +144,16 @@ public partial class MainWindow : Window
     {
         _operationCancellation?.Cancel();
         StatusText.Text = "در حال لغو عملیات...";
+    }
+
+    private string? SelectFolder()
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "انتخاب پوشه ویندوز",
+            Multiselect = false
+        };
+        return dialog.ShowDialog(this) == true ? dialog.FolderName : null;
     }
 
     private string[] SelectIsoFiles(bool multiSelect)
@@ -213,9 +233,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!File.Exists(image.FilePath))
+        var sourceExists = image.SourceType == IsoSourceType.WindowsFolder
+            ? Directory.Exists(image.FilePath)
+            : File.Exists(image.FilePath);
+        if (!sourceExists)
         {
-            MessageBox.Show(this, "فایل ISO انتخاب‌شده روی دیسک وجود ندارد.", "فایل پیدا نشد",
+            MessageBox.Show(this, "منبع انتخاب‌شده روی دیسک وجود ندارد.", "منبع پیدا نشد",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -318,6 +341,7 @@ public partial class MainWindow : Window
     {
         _isBusy = busy;
         AddIsoButton.IsEnabled = !busy;
+        AddFolderButton.IsEnabled = !busy;
         RemoveIsoButton.IsEnabled = !busy;
         BootFlashButton.IsEnabled = !busy;
         TransferSelectedButton.IsEnabled = !busy;

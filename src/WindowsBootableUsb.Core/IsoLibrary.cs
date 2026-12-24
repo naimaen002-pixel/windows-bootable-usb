@@ -1,10 +1,16 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace WindowsBootableUsb.Core;
 
 public sealed class IsoLibrary
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     private readonly string _filePath;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -27,17 +33,44 @@ public sealed class IsoLibrary
         }
     }
 
-    public async Task<IsoImage> AddAsync(string filePath, CancellationToken cancellationToken = default)
+    public async Task<IsoImage> AddAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (string.IsNullOrWhiteSpace(sourcePath))
         {
-            throw new ArgumentException("An ISO file path is required.", nameof(filePath));
+            throw new ArgumentException("A source path is required.", nameof(sourcePath));
         }
 
-        var fullPath = Path.GetFullPath(filePath);
-        if (!string.Equals(Path.GetExtension(fullPath), ".iso", StringComparison.OrdinalIgnoreCase))
+        var fullPath = Path.GetFullPath(sourcePath);
+        IsoSourceType sourceType;
+        string name;
+        long sizeBytes;
+
+        if (File.Exists(fullPath))
         {
-            throw new ArgumentException("Only ISO files can be added to the library.", nameof(filePath));
+            if (!string.Equals(Path.GetExtension(fullPath), ".iso", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException("Only ISO files can be added as files.", nameof(sourcePath));
+            }
+
+            sourceType = IsoSourceType.IsoFile;
+            name = Path.GetFileNameWithoutExtension(fullPath);
+            sizeBytes = new FileInfo(fullPath).Length;
+        }
+        else if (Directory.Exists(fullPath))
+        {
+            sourceType = IsoSourceType.WindowsFolder;
+            name = new DirectoryInfo(fullPath).Name;
+            if (!File.Exists(Path.Combine(fullPath, "bootmgr")) ||
+                !Directory.Exists(Path.Combine(fullPath, "sources")))
+            {
+                throw new InvalidDataException("پوشه انتخاب‌شده محتوای کامل ویندوز نیست.");
+            }
+
+            sizeBytes = await Task.Run(() => CalculateDirectorySize(fullPath), cancellationToken);
+        }
+        else
+        {
+            throw new FileNotFoundException("منبع انتخاب‌شده وجود ندارد.", fullPath);
         }
 
         await _gate.WaitAsync(cancellationToken);
@@ -45,25 +78,21 @@ public sealed class IsoLibrary
         {
             var images = await LoadUnsafeAsync(cancellationToken);
             var existing = images.FirstOrDefault(image =>
-                string.Equals(image.FilePath, fullPath, StringComparison.OrdinalIgnoreCase));
+                string.Equals(image.FilePath, fullPath, StringComparison.OrdinalIgnoreCase) &&
+                image.SourceType == sourceType);
             if (existing is not null)
             {
                 return existing;
             }
 
-            var file = new FileInfo(fullPath);
-            if (!file.Exists)
-            {
-                throw new FileNotFoundException("The selected ISO file does not exist.", fullPath);
-            }
-
             var image = new IsoImage
             {
                 Id = Guid.NewGuid(),
-                Name = Path.GetFileNameWithoutExtension(fullPath),
+                Name = name,
                 FilePath = fullPath,
-                SizeBytes = file.Length,
-                AddedAtUtc = DateTimeOffset.UtcNow
+                SizeBytes = sizeBytes,
+                AddedAtUtc = DateTimeOffset.UtcNow,
+                SourceType = sourceType
             };
             images.Add(image);
             await SaveUnsafeAsync(images, cancellationToken);
@@ -95,6 +124,17 @@ public sealed class IsoLibrary
         {
             _gate.Release();
         }
+    }
+
+    private static long CalculateDirectorySize(string path)
+    {
+        long total = 0;
+        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+        {
+            total += new FileInfo(file).Length;
+        }
+
+        return total;
     }
 
     private async Task<List<IsoImage>> LoadUnsafeAsync(CancellationToken cancellationToken)

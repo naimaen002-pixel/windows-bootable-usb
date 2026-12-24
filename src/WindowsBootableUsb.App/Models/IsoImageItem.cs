@@ -15,6 +15,7 @@ public sealed record IsoImageItem
     public IsoImage Image { get; }
     public string Name => Image.Name;
     public string FilePath => Image.FilePath;
+    public string SourceTypeText => Image.SourceType == IsoSourceType.WindowsFolder ? "پوشه ویندوز" : "فایل ISO";
     public string SizeText { get; }
     public string AddedText { get; }
 

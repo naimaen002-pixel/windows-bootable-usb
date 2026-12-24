@@ -68,6 +68,7 @@
             <TextBlock Text="کتابخانه ویندوزها" FontSize="18" FontWeight="SemiBold" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <Button x:Name="AddIsoButton" Content="افزودن چند ISO" Click="AddIsoButton_Click" />
+              <Button x:Name="AddFolderButton" Content="افزودن پوشه ویندوز" Click="AddFolderButton_Click" />
               <Button x:Name="RemoveIsoButton" Content="حذف از لیست" Click="RemoveIsoButton_Click" />
             </StackPanel>
           </Grid>
@@ -83,14 +84,15 @@
                     RowHeight="42">
             <DataGrid.Columns>
               <DataGridTextColumn Header="نام ویندوز" Binding="{Binding Name}" Width="2*" />
+              <DataGridTextColumn Header="نوع" Binding="{Binding SourceTypeText}" Width="110" />
               <DataGridTextColumn Header="حجم" Binding="{Binding SizeText}" Width="100" />
               <DataGridTextColumn Header="تاریخ افزودن" Binding="{Binding AddedText}" Width="150" />
-              <DataGridTextColumn Header="مسیر فایل" Binding="{Binding FilePath}" Width="3*" />
+              <DataGridTextColumn Header="مسیر منبع" Binding="{Binding FilePath}" Width="3*" />
             </DataGrid.Columns>
           </DataGrid>
           <TextBlock x:Name="LibraryEmptyText"
                      Grid.Row="1"
-                     Text="هنوز هیچ فایل ISO اضافه نشده است."
+                     Text="هنوز هیچ ویندوزی اضافه نشده است."
                      HorizontalAlignment="Center"
                      VerticalAlignment="Center"
                      Foreground="#6B7280"

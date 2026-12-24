@@ -7,4 +7,5 @@ public sealed record IsoImage
     public string FilePath { get; init; } = string.Empty;
     public long SizeBytes { get; init; }
     public DateTimeOffset AddedAtUtc { get; init; }
+    public IsoSourceType SourceType { get; init; } = IsoSourceType.IsoFile;
 }

@@ -26,6 +26,21 @@ public sealed class IsoInspectionService
         _powerShell = new PowerShellService();
     }
 
+    public async Task<MountedIso> OpenAsync(IsoImage image, CancellationToken cancellationToken = default)
+    {
+        if (image.SourceType == IsoSourceType.WindowsFolder)
+        {
+            if (!Directory.Exists(image.FilePath))
+            {
+                throw new DirectoryNotFoundException("پوشه ویندوز انتخاب‌شده وجود ندارد.");
+            }
+
+            return new MountedIso(image.FilePath, _ => Task.CompletedTask);
+        }
+
+        return await MountAsync(image.FilePath, cancellationToken);
+    }
+
     public async Task<MountedIso> MountAsync(string isoPath, CancellationToken cancellationToken = default)
     {
         var output = await _powerShell.RunAsync(MountScript, isoPath, cancellationToken);
