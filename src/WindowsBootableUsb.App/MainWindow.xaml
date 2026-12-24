@@ -1,16 +1,141 @@
 <Window x:Class="WindowsBootableUsb.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Windows Bootable USB"
-        Width="900"
-        Height="620"
-        MinWidth="760"
-        MinHeight="520">
+        Title="ابزار ساخت فلش بوتیبل ویندوز"
+        Width="1100"
+        Height="720"
+        MinWidth="900"
+        MinHeight="620"
+        FlowDirection="RightToLeft"
+        FontFamily="Tahoma"
+        Background="#F3F4F6">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="14,9" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#D1D5DB" />
+      <Setter Property="Foreground" Value="#111827" />
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="#2563EB" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderBrush" Value="#2563EB" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="18" />
+      <Setter Property="BorderBrush" Value="#E5E7EB" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#111827" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </Window.Resources>
   <Grid Margin="24">
-    <TextBlock Text="Windows Bootable USB"
-               FontSize="28"
-               FontWeight="SemiBold"
-               HorizontalAlignment="Center"
-               VerticalAlignment="Center" />
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Grid.Row="0" Margin="0,0,0,18">
+      <TextBlock Text="ابزار ساخت فلش بوتیبل ویندوز" FontSize="26" FontWeight="Bold" />
+      <TextBlock Text="انتخاب فایل ISO، مدیریت کتابخانه و انتقال ویندوز به فلش"
+                 Foreground="#6B7280"
+                 Margin="0,6,0,0" />
+    </StackPanel>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="2*" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Style="{StaticResource Card}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="کتابخانه ویندوزها" FontSize="18" FontWeight="SemiBold" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <Button x:Name="AddIsoButton" Content="افزودن ISO" Click="AddIsoButton_Click" />
+              <Button x:Name="RemoveIsoButton" Content="حذف از لیست" Click="RemoveIsoButton_Click" />
+            </StackPanel>
+          </Grid>
+          <DataGrid x:Name="IsoDataGrid"
+                    Grid.Row="1"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True"
+                    CanUserAddRows="False"
+                    SelectionMode="Single"
+                    HeadersVisibility="Column"
+                    Background="White"
+                    BorderBrush="#E5E7EB"
+                    RowHeight="42">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="نام ویندوز" Binding="{Binding Name}" Width="2*" />
+              <DataGridTextColumn Header="حجم" Binding="{Binding SizeText}" Width="100" />
+              <DataGridTextColumn Header="تاریخ افزودن" Binding="{Binding AddedText}" Width="150" />
+              <DataGridTextColumn Header="مسیر فایل" Binding="{Binding FilePath}" Width="3*" />
+            </DataGrid.Columns>
+          </DataGrid>
+          <TextBlock x:Name="LibraryEmptyText"
+                     Grid.Row="1"
+                     Text="هنوز هیچ فایل ISO اضافه نشده است."
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"
+                     Foreground="#6B7280"
+                     IsHitTestVisible="False" />
+        </Grid>
+      </Border>
+      <Border Grid.Column="2" Style="{StaticResource Card}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+          <TextBlock Text="عملیات فلش" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+          <Button x:Name="BootFlashButton"
+                  Style="{StaticResource PrimaryButton}"
+                  Content="بوت کردن فلش با انتخاب ISO"
+                  Click="BootFlashButton_Click" />
+          <Button x:Name="TransferSelectedButton"
+                  Content="انتقال ویندوز انتخاب‌شده به فلش"
+                  Click="TransferSelectedButton_Click" />
+          <TextBlock Text="فلش‌های USB شناسایی‌شده" Margin="0,12,0,6" FontWeight="SemiBold" />
+          <ComboBox x:Name="DevicesComboBox" DisplayMemberPath="DisplayName" MinHeight="38" Padding="6" />
+          <Button x:Name="RefreshDevicesButton"
+                  Content="به‌روزرسانی فهرست فلش‌ها"
+                  Click="RefreshDevicesButton_Click"
+                  Margin="0,8,0,12" />
+          <ProgressBar x:Name="WriteProgressBar" Minimum="0" Maximum="100" Height="10" Margin="0,4,0,8" />
+          <TextBlock x:Name="StatusText"
+                     Text="آماده"
+                     TextWrapping="Wrap"
+                     MinHeight="44"
+                     Foreground="#374151" />
+          <Button x:Name="CancelWriteButton"
+                  Content="لغو عملیات"
+                  Click="CancelWriteButton_Click"
+                  IsEnabled="False" />
+          <Separator Margin="0,12" />
+            <TextBlock Text="پس از پایان نوشتن، سیستم را راه‌اندازی مجدد کنید و فلش را از منوی Boot انتخاب کنید."
+                       TextWrapping="Wrap"
+                       Foreground="#6B7280" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <Border Grid.Row="2" Background="#FEF3C7" CornerRadius="8" Padding="12" Margin="0,16,0,0">
+      <TextBlock Text="هشدار: قبل از نوشتن، پارتیشن‌های فلش پاک و اطلاعات در دسترس آن حذف می‌شوند. مدل و ظرفیت فلش را بررسی کنید و فایل ISO را از روی همان فلش انتخاب نکنید."
+                 TextWrapping="Wrap"
+                 Foreground="#92400E" />
+    </Border>
   </Grid>
 </Window>
