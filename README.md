@@ -30,6 +30,10 @@ dotnet build WindowsBootableUsb.sln --configuration Release
 dotnet run --project src/WindowsBootableUsb.App/WindowsBootableUsb.App.csproj
 ```
 
+## نسخه اجرایی ویندوز
+
+Workflow موجود در `.github/workflows/build-windows.yml` روی `windows-latest` اپ را به‌صورت self-contained و تک‌فایل برای `win-x64` build می‌کند. artifact با نام `WindowsBootableUsb-win-x64` شامل `WindowsBootableUsb.App.exe` و README است. پس از اتمام موفقیت‌آمیز Actions، artifact را دانلود کنید و exe را با دسترسی Administrator اجرا کنید؛ نصب .NET لازم نیست.
+
 ## تست
 
 ```powershell
