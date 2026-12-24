@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Security.Principal;
 using System.Windows;
+using System.Windows.Controls;
 using Microsoft.Win32;
 using WindowsBootableUsb.App.Models;
 using WindowsBootableUsb.App.Services;
@@ -276,9 +277,28 @@ public partial class MainWindow : Window
         var devices = await _deviceService.GetUsbDevicesAsync();
         DevicesComboBox.ItemsSource = devices;
         DevicesComboBox.SelectedIndex = devices.Count == 1 ? 0 : -1;
+        UpdateDeviceDetails();
         StatusText.Text = devices.Count == 0
             ? "هیچ فلش USB شناسایی نشد. فلش را متصل کنید و فهرست را به‌روزرسانی کنید."
             : "آماده";
+    }
+
+    private void DevicesComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateDeviceDetails();
+    }
+
+    private void UpdateDeviceDetails()
+    {
+        if (DevicesComboBox.SelectedItem is UsbDevice device)
+        {
+            var serial = string.IsNullOrWhiteSpace(device.SerialNumber) ? "نامشخص" : device.SerialNumber;
+            DeviceDetailsText.Text = $"دیسک {device.PhysicalDriveNumber} • {device.SizeText} • سریال: {serial}";
+        }
+        else
+        {
+            DeviceDetailsText.Text = "فلشی انتخاب نشده است.";
+        }
     }
 
     private async Task CreateBootableAsync(

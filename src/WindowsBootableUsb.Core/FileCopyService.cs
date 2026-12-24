@@ -1,8 +1,11 @@
+using System.Diagnostics;
+
 namespace WindowsBootableUsb.Core;
 
 public sealed class FileCopyService
 {
-    private const int BufferSize = 1024 * 1024;
+    private const int BufferSize = 8 * 1024 * 1024;
+    private static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(200);
 
     public async Task CopyFilesAsync(
         IReadOnlyList<IsoFileEntry> files,
@@ -15,6 +18,8 @@ public sealed class FileCopyService
         var totalBytes = files.Sum(file => file.SizeBytes);
         long copiedBytes = 0;
         var buffer = new byte[BufferSize];
+        var stopwatch = Stopwatch.StartNew();
+        var lastReport = TimeSpan.Zero;
 
         foreach (var file in files)
         {
@@ -52,11 +57,29 @@ public sealed class FileCopyService
 
                 await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
                 copiedBytes += read;
-                progress?.Report(totalBytes == 0 ? 100 : Math.Min(100, copiedBytes * 100d / totalBytes));
+                if (totalBytes > 0 &&
+                    (stopwatch.Elapsed - lastReport >= ProgressInterval || copiedBytes == totalBytes))
+                {
+                    progress?.Report(Math.Min(100, copiedBytes * 100d / totalBytes));
+                    lastReport = stopwatch.Elapsed;
+                }
             }
         }
 
         progress?.Report(100);
+    }
+
+    public void VerifyFiles(IReadOnlyList<IsoFileEntry> files, string targetRoot)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        foreach (var file in files)
+        {
+            var targetPath = GetSafePath(targetRoot, file.RelativePath);
+            if (!File.Exists(targetPath) || new FileInfo(targetPath).Length != file.SizeBytes)
+            {
+                throw new InvalidOperationException($"فایل {file.RelativePath} بعد از کپی تأیید نشد.");
+            }
+        }
     }
 
     private static string GetSafePath(string root, string relativePath)

@@ -31,6 +31,7 @@ public sealed class FileCopyServiceTests
         Assert.Equal("abc", await File.ReadAllTextAsync(Path.Combine(targetRoot, "a.txt")));
         Assert.Equal("def", await File.ReadAllTextAsync(Path.Combine(targetRoot, nestedRelativePath)));
         Assert.Equal(100, progress[^1]);
+        service.VerifyFiles(files, targetRoot);
     }
 
     [Fact]
@@ -46,6 +47,20 @@ public sealed class FileCopyServiceTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.CopyFilesAsync(files, sourceRoot, targetRoot));
+    }
+
+    [Fact]
+    public void VerifyFiles_MismatchedSize_Throws()
+    {
+        using var temp = new TempDirectory();
+        var targetRoot = Path.Combine(temp.Path, "target");
+        Directory.CreateDirectory(targetRoot);
+        var targetPath = Path.Combine(targetRoot, "windows.wim");
+        File.WriteAllText(targetPath, "short");
+        var service = new FileCopyService();
+        var files = new List<IsoFileEntry> { new("windows.wim", 100) };
+
+        Assert.Throws<InvalidOperationException>(() => service.VerifyFiles(files, targetRoot));
     }
 
     private sealed class InlineProgress<T> : IProgress<T>

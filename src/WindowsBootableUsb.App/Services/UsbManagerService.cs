@@ -71,6 +71,7 @@ public sealed class UsbManagerService
                 mainRoot,
                 copyProgress,
                 cancellationToken);
+            _fileCopyService.VerifyFiles(files, mainRoot);
             Report(progress, UsbOperationStage.SplittingWim, 80);
             await _dismService.SplitWimAsync(
                 Path.Combine(mountedIso.RootPath, plan.InstallImageRelativePath!),
@@ -87,6 +88,7 @@ public sealed class UsbManagerService
                 mainRoot,
                 copyProgress,
                 cancellationToken);
+            _fileCopyService.VerifyFiles(inspection.Files, mainRoot);
         }
 
         EnsureEfiFallback(mainRoot);
@@ -102,6 +104,7 @@ public sealed class UsbManagerService
                 GetRoot(bootLetter),
                 bootProgress,
                 cancellationToken);
+            _fileCopyService.VerifyFiles(bootFiles, GetRoot(bootLetter));
             EnsureEfiFallback(GetRoot(bootLetter));
         }
 
