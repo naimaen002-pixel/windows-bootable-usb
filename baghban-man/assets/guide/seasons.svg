@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eef6e9"/><stop offset="1" stop-color="#d8ead5"/></linearGradient><linearGradient id="pot" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d98a64"/><stop offset="1" stop-color="#b95f43"/></linearGradient></defs>
+<rect width="600" height="400" fill="url(#bg)"/><circle cx="510" cy="65" r="90" fill="#fff" opacity=".22"/><circle cx="70" cy="340" r="120" fill="#fff" opacity=".16"/><circle cx="170" cy="120" r="55" fill="#f4cf67"/><path d="M170 35 V55 M170 185 V205 M85 120 H105 M235 120 H255" stroke="#e2b84b" stroke-width="8" stroke-linecap="round"/><path d="M430 70 V190 M370 100 l120 80 M370 180 l120 -80 M430 70 l-20 20 M430 70 l20 20 M430 190 l-20 -20 M430 190 l20 -20" stroke="#75b9d0" stroke-width="8" stroke-linecap="round"/><ellipse cx="300" cy="300" rx="70" ry="35" fill="#78ad72" stroke="none" stroke-width="0" opacity="1" transform="rotate(80 300 300)"/><ellipse cx="300.0" cy="308" rx="70.0" ry="18" fill="#6b4634" opacity=".25"/>
+<path d="M230 300 L242 370 Q300.0 388 358 370 L370 300 Z" fill="#c87552"/>
+<rect x="222" y="288" width="156" height="25" rx="10" fill="#c87552"/>
+<ellipse cx="300.0" cy="295" rx="66.0" ry="12" fill="#5b4032"/></svg>
