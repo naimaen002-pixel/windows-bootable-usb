@@ -1,7 +1,7 @@
 :root{--green:#174c3d;--green-2:#26765b;--green-3:#3d8b68;--sage:#e8f2e8;--sage-2:#f3f8f1;--gold:#e2b84b;--cream:#fbf8f1;--bg:#f5f7f2;--ink:#20332a;--muted:#65766b;--card:#fff;--line:#dce7dc;--red:#a94442;--red-bg:#fff0ed;--shadow:0 12px 30px rgba(23,76,61,.09);--radius:22px}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(circle at top right,#e4f0df 0,transparent 38%),radial-gradient(circle at bottom left,#f7efd9 0,transparent 35%),var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif;line-height:1.9;font-size:16px}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(rgba(245,247,242,.82),rgba(245,247,242,.92)),url('assets/hero-greenhouse.svg');background-size:cover;background-position:center;background-attachment:fixed;color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif;line-height:1.9;font-size:16px}
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 a{color:inherit}
@@ -20,7 +20,7 @@ img{max-width:100%}
 .nav-btn:hover,.nav-btn.active{background:var(--gold);border-color:var(--gold);color:#263b2d}
 main{max-width:1180px;margin:24px auto;padding:0 16px;min-height:70vh}
 .hero{background:linear-gradient(135deg,#e2efe2,#f5f1df);border:1px solid #d4e4d2;border-radius:28px;padding:28px;margin-bottom:24px;box-shadow:var(--shadow)}
-.home-hero{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:center;overflow:hidden}
+.home-hero{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:center;overflow:hidden;background-image:linear-gradient(135deg,rgba(226,239,226,.88),rgba(245,241,223,.82)),url('assets/hero-greenhouse.svg');background-size:cover;background-position:center}
 .hero-copy{padding:8px 4px}
 .eyebrow{display:inline-block;color:var(--green-2);font-size:13px;font-weight:bold;background:rgba(38,118,91,.1);padding:4px 11px;border-radius:30px;margin-bottom:10px}
 .hero h1,.page-hero h1{margin:0 0 10px;font-size:34px;line-height:1.45;color:#173f32}
@@ -131,4 +131,4 @@ label{display:block;font-weight:bold;margin:13px 0 5px;color:#314b3b;font-size:1
 footer{text-align:center;color:#6b7c70;padding:26px 16px;font-size:12px;border-top:1px solid var(--line);margin-top:30px}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid rgba(226,184,75,.65);outline-offset:2px}
 @media(max-width:800px){.home-hero{grid-template-columns:1fr}.hero-image{height:260px;order:-1}.guide-card{grid-template-columns:120px 1fr}.guide-card>img{width:120px}.detail-head{grid-template-columns:1fr}.detail-art{height:230px}.header-note{display:none}}
-@media(max-width:560px){body{font-size:15px}main{padding:0 11px;margin-top:14px}.site-header{position:static}.header-inner{padding:13px 14px 8px}.main-nav{padding:0 9px 11px;flex-wrap:nowrap;overflow-x:auto}.nav-btn{white-space:nowrap}.hero,.page-hero{padding:19px;border-radius:20px}.hero h1,.page-hero h1{font-size:25px}.hero-image{height:210px}.grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:11px}.plant-art{height:150px}.plant-body{padding:11px}.plant-body h3{font-size:16px}.guide-grid{grid-template-columns:1fr}.guide-card{grid-template-columns:1fr}.guide-card>img{width:100%;height:170px;min-height:0}.searchrow{flex-direction:column}.section-heading h2{font-size:21px}.cols.two{grid-template-columns:1fr}.gallerygrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media(max-width:560px){body{font-size:15px;background-attachment:scroll}main{padding:0 11px;margin-top:14px}.site-header{position:static}.header-inner{padding:13px 14px 8px}.main-nav{padding:0 9px 11px;flex-wrap:nowrap;overflow-x:auto}.nav-btn{white-space:nowrap}.hero,.page-hero{padding:19px;border-radius:20px}.hero h1,.page-hero h1{font-size:25px}.hero-image{height:210px}.grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:11px}.plant-art{height:150px}.plant-body{padding:11px}.plant-body h3{font-size:16px}.guide-grid{grid-template-columns:1fr}.guide-card{grid-template-columns:1fr}.guide-card>img{width:100%;height:170px;min-height:0}.searchrow{flex-direction:column}.section-heading h2{font-size:21px}.cols.two{grid-template-columns:1fr}.gallerygrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
